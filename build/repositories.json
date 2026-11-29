@@ -17,7 +17,6 @@
     {"name": "Zairenkai-Tuning", "role": "telemetry and validated tuning program"},
     {"name": "Zairenkai-ART", "role": "ART component"},
     {"name": "Zairenkai-ThermalTools", "role": "thermal tools component"},
-    {"name": "Zairenkai-Intelligence-Engine", "role": "offline local AI runtime and contracts"},
     {"name": "Zairenkai-Sdk", "role": "canonical integration contracts"},
     {"name": "Zairenkai-Database-Source", "role": "attributed device candidate data"},
     {"name": "Zairenkai-Graphics-Platform", "role": "graphics platform probe; not currently packaged by App"},

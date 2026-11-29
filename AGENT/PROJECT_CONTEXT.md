@@ -24,7 +24,7 @@ Actions; App and Modules supply their own Gradle, Python, Android NDK, Rust, and
 
 ## Workflow facts and rollout conditions
 
-- `build/repositories.json` lists 15 public repositories at `dev` and explicitly excludes
+- `build/repositories.json` lists 14 public repositories at `dev` and explicitly excludes
   `anime-extensions`. Anonymous GitHub API metadata checks confirmed all are public and
   `git ls-remote` confirmed every `dev` ref on 2026-10-27. This verifies ref visibility/existence,
   not GitHub Actions buildability.
@@ -41,12 +41,11 @@ Actions; App and Modules supply their own Gradle, Python, Android NDK, Rust, and
   signed App APK and module ZIP as two GitHub prereleases from the same verified source matrix;
   the App's Beta channel offers the APK and recognizes the matching module prerelease. This
   capability is implemented in the current topic change; no beta release has been published.
-- Integrated builds stage the Engine matrix commit's manifest-pinned GGUF unchanged, verify its
-  declared byte size and SHA-256, and publish it under `model-<model_id>-<engine_commit>` in this
-  repository. The generated APK model manifest points to that tag, so Engine source and model
-  provenance use the same exact matrix SHA. The user-triggered model download remains separate
-  from APK installation. This workflow change is not yet run on GitHub; the model source is the
-  prequantized GGUF at the Engine manifest's immutable Hugging Face revision.
+- The App provides its own native AI implementation. The central matrix no longer includes
+  `Zairenkai-Intelligence-Engine`, and the workflow publishes no GGUF or model release. Release
+  manifests contain only the App and module products. Build and signature verification run before
+  manifest and checksum generation so published digests match the final artifacts. This workflow
+  change is not yet run on GitHub.
 - Workflow release publishing has not been run. App/Modules client updates, signed outputs,
   hardware behavior, and public feed access remain unverified until a successful release and
   device validation.

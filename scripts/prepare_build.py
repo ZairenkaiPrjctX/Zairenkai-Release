@@ -14,7 +14,6 @@ APP_COMPONENTS = {
     "zart": "Zairenkai-ART",
     "zthermal": "Zairenkai-ThermalTools",
     "afid-device-candidates": "Zairenkai-Database-Source",
-    "zie-run": "Zairenkai-Intelligence-Engine",
 }
 MODULE_COMPONENTS = {
     "zairenkai-core": "Zairenkai-Core",
