@@ -1,6 +1,10 @@
 # Personal Claude Code settings (never commit)
 .claude/settings.local.json
 
+# Python bytecode
+__pycache__/
+*.py[cod]
+
 # Secrets and key material
 .env
 .env.*
