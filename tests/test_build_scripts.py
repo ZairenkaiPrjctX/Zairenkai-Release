@@ -15,6 +15,7 @@ import create_build_manifest
 import prepare_build
 import refresh_module_catalog_fixture
 import has_source_changes
+import create_artifact_manifest
 
 
 class SourceMatrixTests(unittest.TestCase):
@@ -219,6 +220,52 @@ class StableSourceChangeTests(unittest.TestCase):
             matrix.write_text(json.dumps({"repositories": []}), encoding="utf-8")
             with patch.object(has_source_changes, "request", return_value=json.dumps(releases).encode()):
                 self.assertTrue(has_source_changes.has_changes(matrix))
+
+
+class ArtifactManifestTests(unittest.TestCase):
+    def make_inputs(self, root, module_version="0.3.5", prop_version=None):
+        import zipfile
+        stage = root / "stage"
+        stage.mkdir()
+        module_zip = stage / f"zairenkai-v{module_version}.zip"
+        with zipfile.ZipFile(module_zip, "w") as archive:
+            archive.writestr("module.prop", "id=zairenkai\n"
+                             f"version=v{prop_version or module_version}\nversionCode=305\n")
+        matrix = root / "matrix.json"
+        rows = [
+            {"name": name, "repository": f"ZairenkaiPrjctX/{name}", "sha": char * 40,
+             "ref": "dev", "role": "test"}
+            for name, char in (("Zairenkai-Modules", "a"), ("Zairenkai-Core", "b"),
+                               ("Zairenkai-FAS", "c"), ("Zairenkai-Tuning", "d"))
+        ]
+        matrix.write_text(json.dumps({"repositories": rows}), encoding="utf-8")
+        return stage, matrix, module_zip
+
+    def test_manifest_matches_the_published_zip_and_source_matrix(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            stage, matrix, module_zip = self.make_inputs(Path(tmp))
+            manifest = create_artifact_manifest.create(matrix, stage, "0.3.5", "a" * 40, module_zip)
+            self.assertEqual("module-v0.3.5", manifest["release_tag"])
+            self.assertEqual("0.3.5", manifest["module_version"])
+            self.assertEqual(305, manifest["module_version_code"])
+            self.assertEqual("ZairenkaiPrjctX/Zairenkai-Modules", manifest["repository"])
+            self.assertEqual("ZairenkaiPrjctX/Zairenkai-Release", manifest["release_repository"])
+            self.assertEqual(["zairenkai-core", "zairenkai-fas", "zairenkai-tuning"],
+                             [c["name"] for c in manifest["components"]])
+            asset = manifest["assets"][0]
+            self.assertEqual("zairenkai-v0.3.5.zip", asset["name"])
+            self.assertEqual(module_zip.stat().st_size, asset["size_bytes"])
+            self.assertEqual(create_artifact_manifest.digest(module_zip), asset["sha256"])
+            signed = json.loads((stage / "artifact-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest, signed)
+
+    def test_rejects_a_zip_with_a_different_module_version(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            stage, matrix, module_zip = self.make_inputs(Path(tmp), prop_version="0.3.4")
+            with self.assertRaisesRegex(ValueError, "identity/version"):
+                create_artifact_manifest.create(matrix, stage, "0.3.5", "a" * 40, module_zip)
 
 
 if __name__ == "__main__":

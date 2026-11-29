@@ -314,17 +314,23 @@ jobs:
             --apk "$stage/zairenkai-${APP_VERSION}.apk" \
             --module-zip "$stage/zairenkai-v${MODULE_VERSION}.zip" \
             --components integration/out/components.json
+          python3 "$GITHUB_WORKSPACE/scripts/create_artifact_manifest.py" \
+            --matrix "$RUNNER_TEMP/matrix/source-heads.json" --output "$stage" \
+            --module-version "$MODULE_VERSION" --module-commit "$MODULE_COMMIT" \
+            --module-zip "$stage/zairenkai-v${MODULE_VERSION}.zip"
           { cd "$stage"; sha256sum "zairenkai-${APP_VERSION}.apk" "zairenkai-${APP_VERSION}.apk.sha256" \
             build-manifest.json build-manifest.json.sha256 update.json app-notes.md > SHA256SUMS-app; }
           { cd "$stage"; sha256sum "zairenkai-v${MODULE_VERSION}.zip" "zairenkai-v${MODULE_VERSION}.zip.sha256" \
-            build-manifest.json build-manifest.json.sha256 update.json changelog.md > SHA256SUMS-module; }
+            build-manifest.json build-manifest.json.sha256 update.json changelog.md \
+            artifact-manifest.json artifact-manifest.json.sha256 > SHA256SUMS-module; }
           mkdir -p "$stage/app-release" "$stage/module-release"
           cp "$stage/zairenkai-${APP_VERSION}.apk" "$stage/zairenkai-${APP_VERSION}.apk.sha256" \
             "$stage/build-manifest.json" "$stage/build-manifest.json.sha256" "$stage/update.json" \
             "$stage/app-notes.md" "$stage/SHA256SUMS-app" "$stage/app-release/"
           cp "$stage/zairenkai-v${MODULE_VERSION}.zip" "$stage/zairenkai-v${MODULE_VERSION}.zip.sha256" \
             "$stage/build-manifest.json" "$stage/build-manifest.json.sha256" "$stage/update.json" \
-            "$stage/changelog.md" "$stage/SHA256SUMS-module" "$stage/module-release/"
+            "$stage/changelog.md" "$stage/artifact-manifest.json" "$stage/artifact-manifest.json.sha256" \
+            "$stage/SHA256SUMS-module" "$stage/module-release/"
           cp "$RUNNER_TEMP/matrix/source-heads.json" "$stage/source-heads.json"
       - name: Remove signing material
         if: always()
@@ -362,6 +368,15 @@ jobs:
           assert len(d['source_repositories']) == 14
           assert 'model' not in d
           assert d['channel'] == __import__('os').environ['CHANNEL']
+          m = json.loads(pathlib.Path('release-candidate/artifact-manifest.json').read_text())
+          assert m['schema_version'] == 1
+          assert m['repository'] == 'ZairenkaiPrjctX/Zairenkai-Modules'
+          assert m['release_repository'] == 'ZairenkaiPrjctX/Zairenkai-Release'
+          assert m['release_tag'] == 'module-v' + m['module_version']
+          assert m['module_version'] == d['module']['version']
+          assert m['source_commit'] == d['module']['commit']
+          assert [c['name'] for c in m['components']] == ['zairenkai-core', 'zairenkai-fas', 'zairenkai-tuning']
+          assert m['assets'][0]['name'] == 'zairenkai-v' + m['module_version'] + '.zip'
           print('verified release manifest for', d['app']['version'], d['module']['version'])
           PY
       - name: Publish the module, then App
@@ -397,6 +412,7 @@ jobs:
             release-candidate/module-release/zairenkai-v"$module_version".zip.sha256 \
             release-candidate/module-release/update.json release-candidate/module-release/changelog.md \
             release-candidate/module-release/build-manifest.json release-candidate/module-release/build-manifest.json.sha256 \
+            release-candidate/module-release/artifact-manifest.json release-candidate/module-release/artifact-manifest.json.sha256 \
             release-candidate/module-release/SHA256SUMS-module
           gh release create "$app_tag" --repo "$GITHUB_REPOSITORY" --title "$app_title" \
             "${release_flags[@]}" \
