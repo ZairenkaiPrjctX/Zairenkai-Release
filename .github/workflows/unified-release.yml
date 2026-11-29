@@ -175,6 +175,14 @@ jobs:
           path: modules-source
           fetch-depth: 1
           persist-credentials: false
+      - name: Cache Gradle dependencies, including Robolectric android-all jars
+        uses: actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb # v5.0.1
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: zairenkai-release-gradle-${{ runner.os }}-${{ needs.resolve.outputs.app_commit }}
+          restore-keys: zairenkai-release-gradle-${{ runner.os }}-
       - name: Require every release secret before building
         env:
           HAS_MODULE_KEY: ${{ secrets.ZAIRENKAI_MODULE_SIGNING_KEY != '' }}
@@ -264,6 +272,7 @@ jobs:
           ZAIRENKAI_RELEASE_KEY_ALIAS: ${{ secrets.ZAIRENKAI_RELEASE_KEY_ALIAS }}
           ZAIRENKAI_RELEASE_KEY_PASSWORD: ${{ secrets.ZAIRENKAI_RELEASE_KEY_PASSWORD }}
           APP_VERSION: ${{ steps.prepare.outputs.app_version }}
+          ROBOLECTRIC_REPO_URL: https://repo.maven.apache.org/maven2
         run: ./gradlew --no-daemon :integration-core:test :app:testDebugUnitTest lint assembleRelease "-Pzairenkai.appVersion=$APP_VERSION"
       - name: Verify APK signature and release policy
         working-directory: app
